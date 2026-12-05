@@ -68,7 +68,7 @@ function getJson(url, headers) {
       })
     })
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')))
-    req.on('error', () => reject(new Error('NETWORK')))
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')))
     req.end()
   })
 }
@@ -86,7 +86,12 @@ async function fetchUsage(strings = VI, dir) {
   try { data = await getJson('https://chatgpt.com/backend-api/wham/usage', headers) }
   catch (e) { return { ok: false, error: e.message || 'FETCH_FAILED' } }
 
-  const rl = data.rate_limit || {}
+  return parseUsage(data, strings)
+}
+
+// Thuần (không I/O) — tách ra để test được hình dạng phản hồi WHAM mà không cần mạng.
+function parseUsage(data, strings = VI) {
+  const rl = (data && data.rate_limit) || {}
   const metrics = []
   for (const [slot, w] of [['primary', rl.primary_window], ['secondary', rl.secondary_window]]) {
     if (!w || w.used_percent == null) continue
@@ -99,10 +104,10 @@ async function fetchUsage(strings = VI, dir) {
   }
   return {
     ok: true,
-    plan: data.plan_type || null,
+    plan: (data && data.plan_type) || null,
     metrics: metrics.filter((m) => m.pct != null),
-    unparsed: metrics.length === 0 ? Object.keys(data) : null,
+    unparsed: metrics.length === 0 ? Object.keys(data || {}) : null,
   }
 }
 
-module.exports = { id: ID, name: NAME, detect, fetchUsage }
+module.exports = { id: ID, name: NAME, detect, fetchUsage, _internals: { windowLabel, parseUsage, pct, toMs } }
