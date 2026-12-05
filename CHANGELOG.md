@@ -1,5 +1,15 @@
 # Lịch sử thay đổi
 
+## Chưa phát hành
+
+- **Windows · Antigravity:** sửa lỗi `scopedLimits is not defined` làm Antigravity luôn báo lỗi khi `agy` đang chạy (lỗi từ 1.4.2); thêm test.
+- **Windows · dự báo:** chỉ thêm mẫu khi có số đo THẬT mới (trước đây mỗi lượt vẽ lại 15–30 giây đều nhồi lại cùng một số, ETA hiện ra chỉ từ một bước nhảy).
+- **Windows · làm mới:** lượt API 180 giây không còn ghi đè số Antigravity mới hơn; bật/tắt AI trong Cài đặt có hiệu lực ngay cả khi đang có lượt lấy số dở.
+- **OpenRouter:** đọc được `export OPENROUTER_API_KEY=…` và bỏ chú thích cuối dòng trong `.env`; bản Windows đọc thêm biến môi trường và `~/.config/ai-usage-widget/openrouter.env` như macOS, tên provider trung tính `OpenRouter`.
+- **Lỗi mạng:** hết thời gian chờ giờ báo đúng “mạng chậm” thay vì “không nối được mạng”.
+- **Kiểm thử:** sửa bộ smoke GUI macOS (lạc hậu so với i18n) và chạy nó trên CI; thêm test Codex (macOS), Antigravity + dự báo (Windows); macOS chạy cả test i18n.
+- **CI/phụ thuộc:** GitHub Action lên runtime Node 24; override `minimatch` ≥ 11.0.10 trong chuỗi electron-builder.
+
 ## 1.4.2 — 2026-12-05
 
 - **Antigravity:** hỗ trợ agy v1.2.2 (CSRF token, dò tiến trình chắc hơn); thêm hạn mức tuần và hiển thị theo nhóm model.
