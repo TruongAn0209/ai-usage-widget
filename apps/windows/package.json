@@ -1,6 +1,6 @@
 {
   "name": "ai-usage-widget-windows",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Widget Windows theo dõi hạn mức AI từ các phiên đăng nhập cục bộ.",
   "main": "src/main.js",
   "private": true,

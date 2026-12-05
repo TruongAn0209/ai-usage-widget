@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 1.4.2 — 2026-12-05
+
+- **Antigravity:** hỗ trợ agy v1.2.2 (CSRF token, dò tiến trình chắc hơn); thêm hạn mức tuần và hiển thị theo nhóm model.
+- **Electron 45.5** (từ 44.0) và electron-builder 26.18 trên cả macOS và Windows.
+- **Bảo mật phụ thuộc:** vá `undici`, nâng `tar` lên 8.x — `npm audit` mức high sạch.
+- **CI:** chuyển máy test macOS sang `macos-15` (GitHub đã ngừng `macos-14`), nâng các GitHub Action.
+
 ## 1.4.1 — 2026-09-11
 
 - **Nâng cấp giao diện Terminal (`layout: terminal`):** Thêm dòng phụ `  └─ ...` hiển thị chi tiết đếm ngược reset, dự báo ETA, và trạng thái offline/stale; nhóm model AI có header `// GROUP`.
