@@ -30,8 +30,8 @@
     "test": "npm run check:public && npm run test:syntax && npm run test:unit && npm run test:electron"
   },
   "devDependencies": {
-    "electron": "^44.0.0",
-    "electron-builder": "^26.15.3"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.truongan.aiusagewidget",
@@ -65,5 +65,8 @@
       "output": "dist"
     },
     "artifactName": "AI-Usage-Widget-${version}-macOS-${arch}.${ext}"
+  },
+  "overrides": {
+    "tar": "^8.1.3"
   }
 }
