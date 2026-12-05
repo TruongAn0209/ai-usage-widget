@@ -9,7 +9,7 @@ const os = require('os');
 const https = require('https');
 
 const ID = 'openrouter';
-const NAME = 'OpenRouter · Linh Anh';
+const NAME = 'OpenRouter';
 
 function envPath(overrideDir) {
   // overrideDir cho phep nguoi dung tro den thu muc Hermes khac trong config neu can.
@@ -20,19 +20,42 @@ function envPath(overrideDir) {
   return path.join(os.homedir(), 'AppData', 'Local', 'hermes', '.env');
 }
 
-function readApiKey(overrideDir) {
-  const text = fs.readFileSync(envPath(overrideDir), 'utf8');
-  // .env co the dung "export KEY=...", dau cach va gia tri boc quote.
-  for (const line of text.split(/\r?\n/)) {
-    const m = line.match(/^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.*?)\s*$/);
+// Doc gia tri OPENROUTER_API_KEY tu noi dung .env: nhan "export KEY=", gia tri boc quote,
+// bo chu thich cuoi dong (" # ...") va dong bi comment. Thuan, de test.
+function parseEnvKey(text) {
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.*)$/);
     if (!m) continue;
     let value = m[1].trim();
-    if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
+    const q = value[0];
+    if (q === '"' || q === "'") {
+      const end = value.indexOf(q, 1);
+      value = end > 0 ? value.slice(1, end) : value.slice(1);
+    } else {
+      value = value.replace(/\s+#.*$/, '').trim();
     }
     if (value && !value.startsWith('#')) return value;
   }
   return null;
+}
+
+// File cau hinh rieng cua widget (trung tinh, giong ban macOS).
+const DEDICATED_ENV = path.join(os.homedir(), '.config', 'ai-usage-widget', 'openrouter.env');
+
+function keyFromFile(file) {
+  try {
+    return parseEnvKey(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+// Co overrideDir (config.providerDirs.openrouter) → CHI doc dung file do (loi doc thi nem ra).
+// Khong co → bien moi truong, roi file rieng cua widget, roi .env cua Hermes (HERMES_ENV_PATH
+// hoac %LOCALAPPDATA%\hermes\.env) — cung thu tu uu tien voi ban macOS.
+function readApiKey(overrideDir) {
+  if (overrideDir) return parseEnvKey(fs.readFileSync(envPath(overrideDir), 'utf8'));
+  return (process.env.OPENROUTER_API_KEY || '').trim() || keyFromFile(DEDICATED_ENV) || keyFromFile(envPath()) || null;
 }
 
 function detect(overrideDir) {
@@ -60,7 +83,7 @@ function requestCurrentKey(key) {
       }
     );
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')));
-    req.on('error', () => reject(new Error('NETWORK')));
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')));
     req.end();
   });
 }
@@ -137,4 +160,4 @@ async function fetchUsage(overrideDir) {
   };
 }
 
-module.exports = { id: ID, name: NAME, detect, fetchUsage, envPath, _internals: { nextReset } };
+module.exports = { id: ID, name: NAME, detect, fetchUsage, envPath, _internals: { nextReset, parseEnvKey } };

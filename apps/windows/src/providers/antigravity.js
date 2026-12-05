@@ -394,9 +394,32 @@ async function fetchUsage() {
     );
   } catch {}
 
+  let summaryJson = null;
   if (summaryRes && summaryRes.statusCode === 200) {
+    try { summaryJson = JSON.parse(summaryRes.body); } catch {}
+  }
+  const scopedLimits = buildScopedLimits(summaryJson, userStatus);
+
+  const result = {
+    providerId: ID,
+    providerName: NAME,
+    fiveHourPct: null, // Antigravity khong tach ro 5h/tuan nhu Claude/Codex, xem het o scopedLimits
+    weeklyPct: null,
+    fiveHourResetAt: null,
+    weeklyResetAt: null,
+    scopedLimits,
+    plan: planInfo.planName || null,
+  };
+  saveSnapshot(result); // de lan sau agy tat van con so ma hien
+  return result;
+}
+
+// Thuan (khong I/O): ra danh sach han muc theo nhom model. Uu tien RetrieveUserQuotaSummary
+// (co ca 5 gio + tuan); ban agy cu khong co thi roi ve GetUserStatus (gop model cung muc con lai).
+function buildScopedLimits(sJson, userStatus) {
+  const scopedLimits = [];
+  if (sJson) {
     try {
-      const sJson = JSON.parse(summaryRes.body);
       const groups = (sJson && sJson.response && sJson.response.groups) || [];
       for (const g of groups) {
         const disp = String(g.displayName || '');
@@ -426,7 +449,7 @@ async function fetchUsage() {
 
   // Fallback sang GetUserStatus neu ban agy cu khong co RetrieveUserQuotaSummary
   if (scopedLimits.length === 0) {
-    const models = ((userStatus.cascadeModelConfigData || {}).clientModelConfigs || []).filter(
+    const models = (((userStatus || {}).cascadeModelConfigData || {}).clientModelConfigs || []).filter(
       (m) => m.quotaInfo && m.quotaInfo.remainingFraction !== undefined
     );
     const groups = new Map();
@@ -446,20 +469,9 @@ async function fetchUsage() {
     }
   }
 
-  const result = {
-    providerId: ID,
-    providerName: NAME,
-    fiveHourPct: null, // Antigravity khong tach ro 5h/tuan nhu Claude/Codex, xem het o scopedLimits
-    weeklyPct: null,
-    fiveHourResetAt: null,
-    weeklyResetAt: null,
-    scopedLimits,
-    plan: planInfo.planName || null,
-  };
-  saveSnapshot(result); // de lan sau agy tat van con so ma hien
-  return result;
+  return scopedLimits;
 }
 
 // local:true = goi RPC noi bo tren may (khong phai may chu tu xa) -> khong co rui ro
 // rate-limit nhu Claude/Codex, an toan de lam moi nhanh hon nhieu so voi san 180s.
-module.exports = { id: ID, name: NAME, detect, fetchUsage, local: true };
+module.exports = { id: ID, name: NAME, detect, fetchUsage, local: true, _internals: { buildScopedLimits } };

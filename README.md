@@ -84,6 +84,7 @@ Node.js 22 is recommended.
 cd apps/macos
 npm ci
 npm test
+RUN_ELECTRON_GUI_TESTS=1 npm run test:electron   # optional GUI smoke test (opens hidden windows)
 npm start
 
 # Windows (PowerShell)
@@ -103,7 +104,7 @@ cd apps/macos && bash build-mac.sh
 cd apps/windows && npm run dist:win
 ```
 
-Every pull request runs the public-safety scan and platform tests. Version tags matching `v*`
+Every pull request runs the public-safety scan and platform tests (plus the Electron GUI smoke test on macOS). Version tags matching `v*`
 build both platforms and publish a GitHub Release.
 
 ## Trust and privacy

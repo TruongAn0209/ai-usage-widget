@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node scripts/public-check.js
@@ -38,7 +38,7 @@ jobs:
         working-directory: apps/${{ matrix.app }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -46,3 +46,9 @@ jobs:
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm test
+      # Bộ smoke GUI (nạp thật 2 trang renderer bằng Electron) — runner macOS có phiên đồ hoạ.
+      - name: GUI smoke (Electron)
+        if: matrix.app == 'macos'
+        run: npm run test:electron
+        env:
+          RUN_ELECTRON_GUI_TESTS: "1"

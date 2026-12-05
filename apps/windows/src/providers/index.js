@@ -61,4 +61,13 @@ async function fetchLocal(config = {}) {
   );
 }
 
-module.exports = { ALL, detectAvailable, fetchAll, fetchLocal };
+// Chi lay cac provider TU XA (khong local) — nhip 180s. Tach rieng de lan goi API cham
+// khong ghi de so Antigravity moi hon do nhip cuc bo 15s vua lay.
+async function fetchRemote(config = {}) {
+  return fetchFrom(
+    detectAvailable(config).filter((p) => !p.local),
+    config
+  );
+}
+
+module.exports = { ALL, detectAvailable, fetchAll, fetchLocal, fetchRemote };

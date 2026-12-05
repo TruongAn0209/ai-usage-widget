@@ -9,6 +9,10 @@ const R = path.join(__dirname, '..', 'src', 'renderer')
 // mục 15: widget và Cài đặt giờ dùng 2 preload RIÊNG (widget chỉ đọc, Cài đặt mới có quyền ghi).
 const PRELOAD_WIDGET = path.join(__dirname, '..', 'src', 'preload-widget.js')
 const PRELOAD_SETTINGS = path.join(__dirname, '..', 'src', 'preload-settings.js')
+// Chuỗi giao diện: main.js gửi `strings` + `lang` kèm MỖI lần push usage-data và trả qua IPC
+// `get-strings` cho trang Cài đặt. Harness phải bắt chước đúng, nếu không renderer đọc `S` = null.
+const i18n = require('../src/i18n')
+const STRINGS = i18n.getStrings('vi', 'vi')
 const errors = []
 const results = []
 let heightReported = null
@@ -21,6 +25,7 @@ ipcMain.handle('get-config', () => ({
   followClaudeCli: false,
   hotkey: 'Control+Alt+U', refreshApiMs: 180000, refreshLocalMs: 8000,
 }))
+ipcMain.handle('get-strings', () => STRINGS)
 ipcMain.handle('get-providers', () => ([
   { id: 'claude', name: 'Claude', available: true, enabled: true },
   { id: 'codex', name: 'Codex', available: true, enabled: true },
@@ -36,12 +41,20 @@ ipcMain.handle('set-config', (_e, patch) => {
   return { hotkeyOk }
 })
 ipcMain.handle('reset-config', () => ({}))
-ipcMain.handle('refresh-now', () => { results.push(['nút ⟳ gọi làm-mới', '✅ main nhận được']) })
+ipcMain.handle('refresh-now', () => {
+  results.push(['nút ⟳ gọi làm-mới', '✅ main nhận được'])
+  return { status: 'success' }
+})
 ipcMain.on('open-settings', () => { results.push(['nút ⚙ gọi mở-cài-đặt', '✅ main nhận được']) })
 
+function push(win, data) {
+  win.webContents.send('usage-data', { strings: STRINGS, lang: 'vi', ...data })
+}
+
 function watch(win, tag) {
-  win.webContents.on('console-message', (_e, level, message) => {
-    if (level >= 2) errors.push(`[${tag}] ${message}`)
+  // Electron ≥ 35: tham số nằm trong event (level là chuỗi), dạng (e, level, message) đã deprecated.
+  win.webContents.on('console-message', (e) => {
+    if (e.level === 'warning' || e.level === 'error') errors.push(`[${tag}] ${e.message}`)
   })
   win.webContents.on('preload-error', (_e, _p, err) => errors.push(`[${tag}] preload: ${err}`))
 }
@@ -84,7 +97,7 @@ app.whenReady().then(async () => {
   const w = new BrowserWindow({ show: false, width: 260, height: 300, webPreferences: { preload: PRELOAD_WIDGET, contextIsolation: true, sandbox: true } })
   watch(w, 'widget')
   await w.loadFile(path.join(R, 'index.html'))
-  w.webContents.send('usage-data', FAKE)
+  push(w, FAKE)
   await new Promise((r) => setTimeout(r, 700))
 
   const dom = await w.webContents.executeJavaScript(`(() => ({
@@ -135,7 +148,7 @@ app.whenReady().then(async () => {
   await w.webContents.executeJavaScript(`document.getElementById('expand').click(); true`)   // đóng lại, trả trạng thái ban đầu
 
   // ---- Mục 12: giữ mục cao nhất VÀ hai cửa sổ 5 giờ + Tuần của Claude --------------------------
-  w.webContents.send('usage-data', { ...FAKE, config: { ...FAKE.config, layout: 'bars', topMetricOnly: true } })
+  push(w, { ...FAKE, config: { ...FAKE.config, layout: 'bars', topMetricOnly: true } })
   await new Promise((r) => setTimeout(r, 250))
   const topOnlyAll = await w.webContents.executeJavaScript(`[...document.querySelectorAll('.row .label')].map(e => e.textContent)`)
   // "Ngữ cảnh phiên" là mục RIÊNG (số cục bộ, không phải hạn mức tài khoản) — topMetricOnly chỉ
@@ -145,7 +158,7 @@ app.whenReady().then(async () => {
   results.push(['mục 12: topMetricOnly giữ mục căng nhất + 5 giờ + Tuần Claude',
     topOnlyOk ? '✅ ' + topOnly.join(', ') : '❌ ' + topOnlyAll.join(', ')])
   if (!topOnlyOk) errors.push('mục 12: topMetricOnly không giữ đủ mục cao nhất + 5 giờ + Tuần Claude — còn ' + topOnlyAll.join(', '))
-  w.webContents.send('usage-data', FAKE)
+  push(w, FAKE)
   await new Promise((r) => setTimeout(r, 250))
   results.push(['chiều cao tự báo về main', heightReported ? Math.round(heightReported) + 'px' : '❌ KHÔNG báo'])
 
@@ -158,7 +171,7 @@ app.whenReady().then(async () => {
     ['đặt tay SAI (vượt trần)', { tokens: 300000, limit: 200000, limitSource: 'manual', overLimit: true, pct: 100 }, (s) => /vượt trần/.test(s)],
   ]
   for (const [tên, ctx, ok] of CTX_CASES) {
-    w.webContents.send('usage-data', { ...FAKE, context: { available: true, limitInferred: ctx.limitSource === 'guess', ...ctx } })
+    push(w, { ...FAKE, context: { available: true, limitInferred: ctx.limitSource === 'guess', ...ctx } })
     await new Promise((r) => setTimeout(r, 250))
     const note = await w.webContents.executeJavaScript(
       `[...document.querySelectorAll('.row')].find(r => r.querySelector('.label').textContent === 'Ngữ cảnh phiên')?.querySelector('.note')?.textContent || ''`)
@@ -173,7 +186,7 @@ app.whenReady().then(async () => {
     dashboard: '.dash .dash-col .row', terminal: '.term .term-line .term-bar',
   }
   for (const [layout, sel] of Object.entries(LAYOUT_PROBE)) {
-    w.webContents.send('usage-data', { ...FAKE, config: { ...FAKE.config, layout } })
+    push(w, { ...FAKE, config: { ...FAKE.config, layout } })
     await new Promise((r) => setTimeout(r, 300))
     const got = await w.webContents.executeJavaScript(`(() => ({
       n: document.querySelectorAll('${sel}').length,
@@ -196,21 +209,23 @@ app.whenReady().then(async () => {
   }
 
   // ---- Nhiều AI: phải có nhãn nhóm + AI lỗi phải NÓI RA ------------------------
-  w.webContents.send('usage-data', { ...FAKE_MULTI, config: { ...FAKE.config, layout: 'bars' } })
+  push(w, { ...FAKE_MULTI, config: { ...FAKE.config, layout: 'bars' } })
   await new Promise((r) => setTimeout(r, 300))
   const multi = await w.webContents.executeJavaScript(`(() => ({
     heads: [...document.querySelectorAll('.group-head')].map(e => e.textContent),
     msgs: [...document.querySelectorAll('#body .msg')].map(e => e.textContent),
-    plan: document.getElementById('plan').textContent
+    // >1 AI: dòng trạng thái là các "chip" trong #status (#plan để trống có chủ đích)
+    chips: [...document.querySelectorAll('#status .status-chip')].map(e => e.textContent)
   }))()`)
   results.push(['nhãn nhóm khi >1 AI', multi.heads.length >= 2 ? '✅ ' + multi.heads.join(' / ') : '❌ ' + JSON.stringify(multi.heads)])
   results.push(['AI lỗi có báo ra không', /Gemini/.test(multi.msgs.join(' ')) ? '✅ ' + multi.msgs.join(' | ') : '❌ nuốt lỗi im lặng'])
-  results.push(['dòng trạng thái nhiều AI', multi.plan])
+  results.push(['dòng trạng thái nhiều AI', multi.chips.length === 3 ? '✅ ' + multi.chips.join(' / ') : '❌ ' + JSON.stringify(multi.chips)])
+  if (multi.chips.length !== 3) errors.push('nhiều AI mà dòng trạng thái không có đủ 3 chip')
   if (multi.heads.length < 2) errors.push('nhiều AI mà không chèn nhãn nhóm — hạn mức bị trộn')
   if (!/Gemini/.test(multi.msgs.join(' '))) errors.push('AI lỗi biến mất khỏi widget mà không báo gì')
 
   // GPT Plus ở chế độ gọn cũng phải giữ đủ 5 giờ + Tuần, không vì % Tuần cao hơn mà mất 5 giờ.
-  w.webContents.send('usage-data', { ...FAKE_MULTI, config: { ...FAKE.config, layout: 'bars', topMetricOnly: true } })
+  push(w, { ...FAKE_MULTI, config: { ...FAKE.config, layout: 'bars', topMetricOnly: true } })
   await new Promise((r) => setTimeout(r, 250))
   const gptLabels = await w.webContents.executeJavaScript(`
     (() => {
@@ -233,7 +248,7 @@ app.whenReady().then(async () => {
 
   // ---- Mục 2: "đã cập nhật" phải theo fetchedAt THẬT, không phải giờ vẽ lại ------
   const fetchedAt3MinAgo = Date.now() - 3 * 60000
-  w.webContents.send('usage-data', {
+  push(w, {
     ...FAKE, config: { ...FAKE.config, layout: 'bars' },
     providers: [{ ...FAKE.providers[0], fetchedAt: fetchedAt3MinAgo, stale: false }],
   })
@@ -243,7 +258,7 @@ app.whenReady().then(async () => {
   if (!/3 phút trước/.test(updatedText)) errors.push('mục 2: $("updated") không theo fetchedAt thật — hiện "' + updatedText + '"')
 
   // ---- Mục 6: provider "stale" (mất mạng nhưng còn số cũ) phải hiện dấu cảnh báo -
-  w.webContents.send('usage-data', {
+  push(w, {
     ...FAKE, config: { ...FAKE.config, layout: 'bars' },
     providers: [{ ...FAKE.providers[0], fetchedAt: fetchedAt3MinAgo, stale: true, error: 'NETWORK',
       metrics: FAKE.providers[0].metrics.map((m) => ({ ...m, stale: true, info: 'mất mạng · số lúc 14:00', resetAt: null })) }],
@@ -259,7 +274,7 @@ app.whenReady().then(async () => {
   if (!/mất mạng/.test(staleDom.note)) errors.push('mục 6: metric stale không hiện chú thích "mất mạng"')
 
   // ---- Mục 3: today.partial phải hiện "chưa đầy đủ" / "≥", không trình bày như tổng chắc chắn ---
-  w.webContents.send('usage-data', {
+  push(w, {
     ...FAKE, config: { ...FAKE.config, layout: 'bars' },
     today: { ...FAKE.today, partial: true, sessionsCounted: 20, sessionsToday: 27 },
   })
@@ -295,7 +310,7 @@ app.whenReady().then(async () => {
   if (panel.open === 'none') errors.push('bấm ▾ mà panel không mở')
   await w.webContents.executeJavaScript(`document.getElementById('expand').click(); true`)
 
-  w.webContents.send('usage-data', FAKE)
+  push(w, FAKE)
   await new Promise((r) => setTimeout(r, 250))
 
   // Nút ⚙ / ⟳ phải là vùng KHÔNG kéo, nếu không thì bấm chỉ kéo cửa sổ chứ không ăn click.

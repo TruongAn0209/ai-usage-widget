@@ -25,7 +25,7 @@
     "check:public": "node ../../scripts/public-check.js",
     "audit": "npm audit --audit-level=high",
     "test:syntax": "for f in $(find src test -name '*.js'); do node --check \"$f\" || exit 1; done",
-    "test:unit": "node test/context-limit.js && node test/config-schema.js && node test/claude-cli-watcher.js && node test/claude.js && node test/antigravity.js && node test/grok.js && node test/openrouter.js && node test/usage-tracker-partial.js && node test/main-logic.js",
+    "test:unit": "node test/context-limit.js && node test/i18n.js && node test/config-schema.js && node test/claude-cli-watcher.js && node test/claude.js && node test/codex.js && node test/antigravity.js && node test/grok.js && node test/openrouter.js && node test/usage-tracker-partial.js && node test/main-logic.js",
     "test:electron": "node test/run-electron-tests.js",
     "test": "npm run check:public && npm run test:syntax && npm run test:unit && npm run test:electron"
   },
@@ -67,6 +67,7 @@
     "artifactName": "AI-Usage-Widget-${version}-macOS-${arch}.${ext}"
   },
   "overrides": {
-    "tar": "^8.1.3"
+    "tar": "^8.1.3",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.10"
   }
 }
