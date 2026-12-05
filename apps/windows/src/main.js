@@ -515,11 +515,42 @@ function getLocalStatsSnapshot(hasClaude) {
 // tra ve {error} cho muc do â€” khong lam hong cac provider khac. Catch o day chi bat loi
 // BAT NGO o tang goi tong (vd bug), nen KHONG duoc xoa sach lastProviders: 1 lan loi thoang
 // qua khong co nghia la mat het usage dang hien, chi can bao "du lieu cu/loi" ben canh.
-async function refreshProviders() {
-  if (fetchInFlight) return;
+//
+// Chi lay provider TU XA; so cua AI cuc bo (Antigravity) do refreshLocalProviders() lo va duoc
+// GIU NGUYEN o day — truoc day fetchAll() gom ca AI cuc bo, nen mot luot API bat dau truoc
+// nhung ve sau luot cuc bo 15s se ghi de nguoc so Antigravity cu len so moi.
+// `force` (doi Cai dat bat/tat AI): neu dang co luot chay do voi config CU thi chay them 1 luot
+// ngay sau, khong thi AI vua tat con hien (hoac AI vua bat chua hien) toi 180s.
+let fetchPromise = null;
+let fetchAgain = false;
+function sortByCatalog(list) {
+  const order = new Map(providers.ALL.map((p, i) => [p.id, i]));
+  return list.slice().sort((a, b) => (order.has(a.providerId) ? order.get(a.providerId) : 99) - (order.has(b.providerId) ? order.get(b.providerId) : 99));
+}
+function refreshProviders({ force = false } = {}) {
+  if (fetchPromise) {
+    if (force) fetchAgain = true;
+    return fetchPromise;
+  }
+  fetchPromise = (async () => {
+    do {
+      fetchAgain = false;
+      await refreshProvidersOnce();
+    } while (fetchAgain);
+  })().finally(() => {
+    fetchPromise = null;
+  });
+  return fetchPromise;
+}
+async function refreshProvidersOnce() {
   fetchInFlight = true;
   try {
-    lastProviders = await providers.fetchAll(config);
+    const remote = await providers.fetchRemote(config);
+    const stamp = Date.now();
+    for (const r of remote) if (r) r.fetchedAt = stamp;
+    const localIds = new Set(providers.ALL.filter((p) => p.local).map((p) => p.id));
+    const locals = lastProviders.filter((p) => localIds.has(p.providerId));
+    lastProviders = sortByCatalog([...remote, ...locals]);
     lastFetchError = null;
     hasFetchedOnce = true;
   } catch (e) {
@@ -542,10 +573,12 @@ async function refreshLocalProviders() {
   localFetchInFlight = true;
   try {
     const results = await providers.fetchLocal(config);
+    const stamp = Date.now();
     for (const r of results) {
+      if (r) r.fetchedAt = stamp;
       const idx = lastProviders.findIndex((p) => p.providerId === r.providerId);
       if (idx >= 0) lastProviders[idx] = r;
-      else lastProviders.push(r);
+      else lastProviders = sortByCatalog([...lastProviders, r]);
     }
     // AI cuc bo vua bi tat (trong Cai dat) hoac vua dong app cua no -> bo khoi danh sach hien thi
     const localIds = new Set(providers.ALL.filter((p) => p.local).map((p) => p.id));
@@ -584,6 +617,8 @@ function pushUpdate() {
     fiveHourResetAt: !p.error ? p.fiveHourResetAt : null,
     weeklyResetAt: !p.error ? p.weeklyResetAt : null,
     scopedLimits: !p.error ? p.scopedLimits || [] : [],
+    // moc lan lay so THAT — forecast chi them mau khi moc nay doi (pushUpdate chay moi 15-30s)
+    fetchedAt: p.fetchedAt || null,
   }));
 
   // Canh bao sap cham han muc (module tu chong spam â€” xem alerts.js)
@@ -885,7 +920,7 @@ ipcMain.on('save-settings', (event, payload) => {
 
   // Bat/tat 1 AI trong Cai dat -> phan anh NGAY, khong doi het chu ky 180s
   if (disabledProvidersChanged) {
-    Promise.all([refreshProviders(), refreshLocalProviders()]).then(pushUpdate);
+    Promise.all([refreshProviders({ force: true }), refreshLocalProviders()]).then(pushUpdate);
   }
 
   applyConfigToWidget();

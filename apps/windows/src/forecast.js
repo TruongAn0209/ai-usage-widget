@@ -27,7 +27,7 @@ function bucketsOf(providerList) {
     if (!p || p.error) continue;
     const add = (name, pct, resetAt) => {
       if (pct === null || pct === undefined || !Number.isFinite(Number(pct))) return;
-      out.push({ key: p.providerId + '|' + name, pct: Number(pct), resetAt: resetAt || null });
+      out.push({ key: p.providerId + '|' + name, pct: Number(pct), resetAt: resetAt || null, fetchedAt: p.fetchedAt || null });
     };
     add('5h', p.fiveHourPct, p.fiveHourResetAt);
     add('weekly', p.weeklyPct, p.weeklyResetAt);
@@ -71,10 +71,15 @@ function update(providerList, now = Date.now()) {
 
     let arr = history.get(b.key) || [];
     const last = arr[arr.length - 1];
-    // Tut xuong = cua so truot/vua reset -> quen lich su cu, khong thi ra doc am
-    if (last && b.pct < last.pct - DROP_RESET) arr = [];
-
-    arr.push({ t: now, pct: b.pct });
+    // pushUpdate() goi update() moi 15-30s nhung so API chi doi moi 180s. Cung mot lan lay
+    // (cung fetchedAt) thi KHONG them mau nua — nhoi 1 so do nhieu lan lam du MIN_SAMPLES gia
+    // va keo hoi quy ve mot diem thoi gian (ETA hien ra chi tu 1 buoc nhay).
+    const sameReading = b.fetchedAt && last && last.fetchedAt === b.fetchedAt;
+    if (!sameReading) {
+      // Tut xuong = cua so truot/vua reset -> quen lich su cu, khong thi ra doc am
+      if (last && b.pct < last.pct - DROP_RESET) arr = [];
+      arr.push({ t: b.fetchedAt || now, pct: b.pct, fetchedAt: b.fetchedAt || null });
+    }
     arr = arr.filter((s) => now - s.t <= WINDOW_MS);
     history.set(b.key, arr);
 
