@@ -44,6 +44,20 @@ check('monthly → mot moc trong tuong lai', nextReset('monthly') > Date.now());
 check('daily luon la dung 00:00:00 UTC', new Date(nextReset('daily')).getUTCHours() === 0
   && new Date(nextReset('daily')).getUTCMinutes() === 0);
 
+console.log('\n--- parseEnvKey: export, quote, chu thich cuoi dong ---');
+const { parseEnvKey } = openrouter._internals;
+check('parseEnvKey: dạng cơ bản', parseEnvKey('OPENROUTER_API_KEY=sk-a\n') === 'sk-a');
+check('parseEnvKey: dòng export', parseEnvKey('export OPENROUTER_API_KEY=sk-b\n') === 'sk-b');
+check('parseEnvKey: bỏ chú thích cuối dòng', parseEnvKey('OPENROUTER_API_KEY=sk-c # khoá chính\n') === 'sk-c');
+check('parseEnvKey: giá trị bọc quote + chú thích', parseEnvKey('OPENROUTER_API_KEY="sk-d" # ghi chú\n') === 'sk-d');
+check('parseEnvKey: quote đơn', parseEnvKey("OPENROUTER_API_KEY='sk-e'\n") === 'sk-e');
+check('parseEnvKey: dòng bị comment không tính', parseEnvKey('# OPENROUTER_API_KEY=sk-x\nFOO=1\n') === null);
+check('parseEnvKey: dòng rỗng thì lấy dòng sau', parseEnvKey('OPENROUTER_API_KEY=\nOPENROUTER_API_KEY=sk-f\n') === 'sk-f');
+check('parseEnvKey: # dính liền giữ nguyên', parseEnvKey('OPENROUTER_API_KEY=sk-g#notacomment\n') === 'sk-g#notacomment');
+fs.writeFileSync(envFile, 'OPENROUTER_API_KEY=sk-h # ghi chu\n');
+check('detect: key co chu thich cuoi dong → true', openrouter.detect(tmp) === true);
+check('ten provider trung tinh (giong macOS)', openrouter.name === 'OpenRouter');
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `\n❌ ${fail} ca sai` : '\n✅ tất cả đạt');
 process.exit(fail ? 1 : 0);

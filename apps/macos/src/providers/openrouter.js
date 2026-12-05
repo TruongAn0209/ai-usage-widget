@@ -17,18 +17,31 @@ const ENV_FILES = [
   path.join(os.homedir(), '.hermes', 'hermes-agent', '.env'),
 ]
 
+// Đọc giá trị OPENROUTER_API_KEY từ nội dung .env: nhận "export KEY=", giá trị bọc quote,
+// bỏ chú thích cuối dòng (" # ...") và dòng bị comment. Thuần, để test.
+function parseEnvKey(text) {
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.*)$/)
+    if (!m) continue
+    let value = m[1].trim()
+    const q = value[0]
+    if (q === '"' || q === "'") {
+      const end = value.indexOf(q, 1)
+      value = end > 0 ? value.slice(1, end) : value.slice(1)
+    } else {
+      value = value.replace(/\s+#.*$/, '').trim()
+    }
+    if (value && !value.startsWith('#')) return value
+  }
+  return null
+}
+
 function keyFromEnvFile(file) {
-  try {
-    const line = fs.readFileSync(file, 'utf8').split(/\r?\n/).find((row) =>
-      /^\s*OPENROUTER_API_KEY\s*=\s*[^#\s].*/.test(row))
-    if (!line) return null
-    const value = line.replace(/^\s*OPENROUTER_API_KEY\s*=\s*/, '').trim()
-    return value.replace(/^['"]|['"]$/g, '') || null
-  } catch { return null }
+  try { return parseEnvKey(fs.readFileSync(file, 'utf8')) } catch { return null }
 }
 
 function readApiKey() {
-  return process.env.OPENROUTER_API_KEY || ENV_FILES.map(keyFromEnvFile).find(Boolean) || null
+  return (process.env.OPENROUTER_API_KEY || '').trim() || ENV_FILES.map(keyFromEnvFile).find(Boolean) || null
 }
 
 function detect() { return !!readApiKey() }
@@ -103,4 +116,4 @@ async function fetchUsage(strings = VI, request = https.request) {
   }
 }
 
-module.exports = { id: ID, name: NAME, detect, fetchUsage, _parseKey: parseKey, _parseCredits: parseCredits, _readApiKey: readApiKey }
+module.exports = { id: ID, name: NAME, detect, fetchUsage, _parseKey: parseKey, _parseCredits: parseCredits, _readApiKey: readApiKey, _parseEnvKey: parseEnvKey }
