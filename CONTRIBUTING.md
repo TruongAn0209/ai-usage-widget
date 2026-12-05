@@ -24,6 +24,7 @@ Before opening a pull request:
 3. Keep credentials out of renderer processes.
 4. Add a regression test for the behavior changed.
 5. Run `npm audit --audit-level=high`, `npm test` and `node ../../scripts/public-check.js`.
+   On macOS, UI changes should also pass `RUN_ELECTRON_GUI_TESTS=1 npm run test:electron`.
 6. Update privacy documentation if a new file, credential store or network destination is used.
 
-The Windows UI is Vietnamese/English. Keep labels short enough for the compact layouts.
+Both apps ship a Vietnamese/English UI (`src/i18n.js`). Keep labels short enough for the compact layouts.
