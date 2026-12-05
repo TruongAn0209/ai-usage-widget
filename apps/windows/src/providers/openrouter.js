@@ -1,6 +1,6 @@
-// Provider: OpenRouter (key cua Linh Anh / Hermes)
+// Provider: OpenRouter
 //
-// Chi doc OPENROUTER_API_KEY tu .env cuc bo cua Hermes va goi endpoint read-only
+// Chi doc OPENROUTER_API_KEY (bien moi truong, file rieng cua widget, hoac .env cua Hermes) va goi endpoint read-only
 // GET /api/v1/key. Key khong bao gio duoc gui sang renderer, luu vao config hay log.
 
 const fs = require('fs');

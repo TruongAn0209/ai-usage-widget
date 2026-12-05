@@ -1,6 +1,6 @@
 # Lịch sử thay đổi
 
-## Chưa phát hành
+## 1.4.3 — 2026-12-05
 
 - **Windows · Antigravity:** sửa lỗi `scopedLimits is not defined` làm Antigravity luôn báo lỗi khi `agy` đang chạy (lỗi từ 1.4.2); thêm test.
 - **Windows · dự báo:** chỉ thêm mẫu khi có số đo THẬT mới (trước đây mỗi lượt vẽ lại 15–30 giây đều nhồi lại cùng một số, ETA hiện ra chỉ từ một bước nhảy).
