@@ -10,6 +10,8 @@ const path = require('path')
 
 const providers = require('../src/providers')
 const tracker = require('../src/usageTracker')
+const i18n = require('../src/i18n')
+const STRINGS = i18n.getStrings('vi', 'vi')
 
 const OUT = process.argv[2] || path.join(__dirname, '..', 'dist', 'shots')
 const R = path.join(__dirname, '..', 'src', 'renderer')
@@ -25,7 +27,9 @@ setTimeout(() => { console.log('❌ QUÁ 90 GIÂY — treo ở đâu đó'); app
 
 app.whenReady().then(async () => {
   fs.mkdirSync(OUT, { recursive: true })
-  const list = await providers.fetchAll([])
+  // Gồm cả nhóm cục bộ (Antigravity) như main.js — fetchAll chỉ lấy provider từ xa.
+  const [remote, local] = await Promise.all([providers.fetchAll([], STRINGS), providers.fetchLocal([], STRINGS)])
+  const list = [...remote, ...local]
   const context = await tracker.readContext('1000000')
   const today = await tracker.todayStats('1000000')
   console.log('dữ liệu thật:', list.map((p) => p.ok ? `${p.name}(${p.metrics.length} mục)` : `${p.name}=lỗi ${p.error}`).join(' · '))
@@ -38,9 +42,11 @@ app.whenReady().then(async () => {
   const w = new BrowserWindow({
     show: false, transparent: true, frame: false, skipTaskbar: true, x: 40, y: 60,
     width: 260, height: 300,
-    webPreferences: { preload: path.join(__dirname, '..', 'src', 'preload.js'), contextIsolation: true },
+    webPreferences: { preload: path.join(__dirname, '..', 'src', 'preload-widget.js'), contextIsolation: true },
   })
-  w.webContents.on('console-message', (_e, lv, msg) => { if (lv >= 2) errors.push(`[${currentLayout}] ${msg}`) })
+  w.webContents.on('console-message', (e) => {
+    if (e.level === 'warning' || e.level === 'error') errors.push(`[${currentLayout}] ${e.message}`)
+  })
   await w.loadFile(path.join(R, 'index.html'))
   w.showInactive()
 
@@ -49,7 +55,7 @@ app.whenReady().then(async () => {
     height = 240
     w.setContentSize(260 + (WIDTH_BONUS[layout] || 0), 300)
     w.webContents.send('usage-data', {
-      providers: list, context, today, forecasts: {},
+      providers: list, context, today, forecasts: {}, strings: STRINGS, lang: 'vi',
       config: { palette: 'espresso', layout, opacity: 1, hoverBoost: true, showContext: true, showForecast: true },
     })
     await new Promise((r) => setTimeout(r, 900))
