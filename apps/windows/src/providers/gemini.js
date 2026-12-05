@@ -111,7 +111,7 @@ function request(url, { method = 'GET', headers = {}, body = null } = {}) {
       res.on('end', () => resolve({ status: res.statusCode, body: data }));
     });
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')));
-    req.on('error', () => reject(new Error('NETWORK')));
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')));
     if (body != null) req.write(body);
     req.end();
   });

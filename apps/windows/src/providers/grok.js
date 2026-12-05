@@ -87,7 +87,7 @@ function postForm(url, form) {
       }
     );
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')));
-    req.on('error', () => reject(new Error('NETWORK')));
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')));
     req.write(body);
     req.end();
   });
@@ -281,7 +281,7 @@ function requestBilling(token) {
       }
     );
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')));
-    req.on('error', () => reject(new Error('NETWORK')));
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')));
     req.write(body);
     req.end();
   });

@@ -152,7 +152,7 @@ function postJson(url, payload) {
       }
     );
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')));
-    req.on('error', () => reject(new Error('NETWORK')));
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')));
     req.write(data);
     req.end();
   });
@@ -335,7 +335,7 @@ function requestUsage(overrideDir, info) {
       }
     );
     req.on('timeout', () => req.destroy(new Error('TIMEOUT')));
-    req.on('error', () => reject(new Error('NETWORK')));
+    req.on('error', (e) => reject(new Error(e && e.message === 'TIMEOUT' ? 'TIMEOUT' : 'NETWORK')));
     req.end();
   });
 }
