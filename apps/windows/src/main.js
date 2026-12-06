@@ -29,7 +29,6 @@ const DEFAULTS = {
   cacheReadWeight: 0.1,
   pollIntervalMs: 180000,
   localRefreshMs: 30000,
-  contextLimitTokens: 1000000,
   sessionActiveMinutes: 30,
   corner: 'top-right',
   customPosition: null, // {x,y} sau khi nguoi dung tu keo widget di noi khac
@@ -63,11 +62,8 @@ function loadConfig() {
     raw = {};
   }
   const migrated = { ...raw };
-  // Báº£n cÅ© khÃ´ng cÃ³ version vÃ  dÃ¹ng 200K lÃ m máº·c Ä‘á»‹nh. Chá»‰ nÃ¢ng giÃ¡ trá»‹
-  // Ä‘Ãºng máº«u máº·c Ä‘á»‹nh cÅ©; cáº¥u hÃ¬nh Ä‘Ã£ cÃ³ version Ä‘Æ°á»£c coi lÃ  lá»±a chá»n rÃµ rÃ ng.
-  if (!migrated.configVersion && migrated.contextLimitTokens === 200000) {
-    migrated.contextLimitTokens = DEFAULTS.contextLimitTokens;
-  }
+  // Tran ngu canh dat tay (contextLimitTokens) da bo tu 1.4.5 — tu nhan theo src/contextWindow.js.
+  delete migrated.contextLimitTokens;
   if (migrated.palette === 'nna') migrated.palette = 'espresso';
   if (!['compact', 'standard', 'dashboard', 'terminal'].includes(migrated.layout)) migrated.layout = 'standard';
   migrated.configVersion = DEFAULTS.configVersion;
@@ -483,11 +479,11 @@ let localStatsCache = {
   at: 0,
   hasClaude: false,
   today: {},
-  sessionData: { sessions: [], current: null, contextLimit: 1000000, contextLimitSource: 'config' },
+  sessionData: { sessions: [], current: null, contextLimit: null, contextLimitSource: 'unknown' },
 };
 
 function getLocalStatsSnapshot(hasClaude) {
-  const empty = { today: {}, sessionData: { sessions: [], current: null, contextLimit: 1000000, contextLimitSource: 'config' } };
+  const empty = { today: {}, sessionData: { sessions: [], current: null, contextLimit: null, contextLimitSource: 'unknown' } };
   if (!hasClaude) return empty;
   const now = Date.now();
   const refreshMs = Math.max(LOCAL_STATS_MIN_INTERVAL_MS, Number(config.localRefreshMs) || LOCAL_STATS_MIN_INTERVAL_MS);

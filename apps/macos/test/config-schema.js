@@ -20,7 +20,7 @@ const BASE = {
   opacity: 0.95, hoverBoost: true, width: 260, showForecast: true, disabledProviders: [],
   refreshApiMs: 180000, refreshLocalMs: 8000, refreshLocalProvidersMs: 15000,
   alertsEnabled: true, alertWarnPct: 80, alertCritPct: 95, hotkey: 'Control+Alt+U',
-  showContext: true, contextLimit: 'auto',
+  showContext: true,
   launchAtLogin: false, alwaysOnTop: true, locked: false, providerOrder: [], topMetricOnly: false,
   followClaudeCli: false, showTrayTitle: false,
 }
@@ -67,10 +67,8 @@ check('customPosition: {x:10,y:20} → giữ nguyên', sanitizeConfig({ customPo
 check('customPosition: {x:"a"} thiếu/sai kiểu → giữ giá trị cũ (null)',
   sanitizeConfig({ customPosition: { x: 'a' } }, { ...BASE, customPosition: null }).customPosition, null)
 
-console.log('\n--- contextLimit: "auto" hoặc chuỗi số dương ---')
-check('contextLimit: "auto"', sanitizeConfig({ contextLimit: 'auto' }, BASE).contextLimit, 'auto')
-check('contextLimit: 1000000 (number) → ép thành chuỗi', sanitizeConfig({ contextLimit: 1000000 }, BASE).contextLimit, '1000000')
-check('contextLimit: "không phải số" → giữ "auto"', sanitizeConfig({ contextLimit: 'không phải số' }, BASE).contextLimit, 'auto')
+console.log('\n--- contextLimit (đặt tay) đã bỏ: khoá cũ bị lờ đi ---')
+check('contextLimit cũ không lọt vào cấu hình', 'contextLimit' in sanitizeConfig({ contextLimit: '200000' }, BASE), false)
 
 console.log('\n--- Chỉ đổi ĐÚNG khoá có trong patch, không đụng khoá khác ---')
 check('patch chỉ có width → không có khoá layout trong kết quả', 'layout' in sanitizeConfig({ width: 300 }, BASE), false)

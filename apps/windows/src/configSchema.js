@@ -28,7 +28,6 @@ function sanitizeSettingsPatch(raw, knownProviderIds) {
   };
   number('opacity', 0.15, 1);
   number('maxSessions', 1, 20);
-  number('contextLimitTokens', 1000, 2000000);
   number('sessionActiveMinutes', 1, 240);
   number('alertWarnPct', 1, 99);
   number('alertCritPct', 2, 100);

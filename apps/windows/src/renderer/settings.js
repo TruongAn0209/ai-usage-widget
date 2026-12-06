@@ -55,7 +55,6 @@ function applyStrings(s) {
   setText('lblShowSessions', s.showSessions);
   setText('lblShowToday', s.showTodayDetails);
   setText('lblMaxSessions', s.maxSessions);
-  setText('lblContextLimit', s.contextLimit);
   setText('lblSessionActive', s.sessionActive);
   setText('lblShowForecast', s.showForecast);
   setText('forecastHint', s.forecastHint);
@@ -128,7 +127,6 @@ function fillForm(config, autostart) {
   $('alertWarnPct').value = config.alertWarnPct == null ? 80 : config.alertWarnPct;
   $('alertCritPct').value = config.alertCritPct == null ? 95 : config.alertCritPct;
 
-  $('contextLimit').value = config.contextLimitTokens || 1000000;
   $('sessionActive').value = config.sessionActiveMinutes || 30;
 
   $('showForecast').checked = config.showForecast !== false;
@@ -186,7 +184,6 @@ function collect() {
       alertWarnPct: clampPct($('alertWarnPct').value, 80),
       // nguong nguy cap khong duoc thap hon nguong canh bao, khong thi bao lon xon
       alertCritPct: Math.max(clampPct($('alertCritPct').value, 95), clampPct($('alertWarnPct').value, 80)),
-      contextLimitTokens: parseInt($('contextLimit').value, 10) || 1000000,
       sessionActiveMinutes: parseInt($('sessionActive').value, 10) || 30,
       disabledProviders: collectDisabledProviders(),
     },
@@ -242,7 +239,7 @@ function applySoon(delay) {
 
 const INSTANT = ['lang', 'layout', 'palette', 'corner', 'size',
   'showContextBar', 'showSessions', 'showTodayDetails', 'useAccent', 'autostart', 'alertsEnabled', 'showForecast'];
-const TYPED = ['maxSessions', 'contextLimit', 'sessionActive', 'alertWarnPct', 'alertCritPct', 'hotkeyToggle'];
+const TYPED = ['maxSessions', 'sessionActive', 'alertWarnPct', 'alertCritPct', 'hotkeyToggle'];
 const DRAGGED = ['opacity', 'accentColor'];
 
 INSTANT.forEach((id) => $(id).addEventListener('change', applyNow));

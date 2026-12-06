@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { contextLimitForSession } = require('./contextWindow');
 const os = require('os');
 
 // $/million tokens, ap dung theo prefix ten model. Uoc tinh, co the lech so voi hoa don that.
@@ -181,7 +182,6 @@ function computeSessions(config) {
   const claudeDir = config.claudeDir || path.join(os.homedir(), '.claude');
   const projectsDir = path.join(claudeDir, 'projects');
   const activeWindowMs = (config.sessionActiveMinutes || 30) * 60 * 1000;
-  const contextLimit = config.contextLimitTokens || 1000000;
   const nowMs = Date.now();
 
   const files = findJsonlFiles(projectsDir, activeWindowMs);
@@ -234,21 +234,26 @@ function computeSessions(config) {
       (lastUsage.input_tokens || 0) +
       (lastUsage.cache_read_input_tokens || 0) +
       (lastUsage.cache_creation_input_tokens || 0);
+    // Tran ngu canh TU NHAN (khong con dat tay) — xem src/contextWindow.js.
+    const lim = contextLimitForSession(model, ctx, cwd, claudeDir);
     sessions.push({
       project: projectName(cwd, file),
       model: model || 'unknown',
       contextTokens: ctx,
-      contextPct: Math.round((ctx / contextLimit) * 1000) / 10,
+      contextLimit: lim.limit,
+      contextLimitSource: lim.source,
+      contextPct: lim.limit ? Math.round((ctx / lim.limit) * 1000) / 10 : null,
       ageMinutes: Math.floor((nowMs - mtimeMs) / 60000),
       sessionId: sid ? sid.slice(0, 8) : null,
     });
   }
 
+  const current = sessions[0] || null;
   return {
     sessions,
-    contextLimit,
-    contextLimitSource: 'config',
-    current: sessions[0] || null,
+    contextLimit: current ? current.contextLimit : null,
+    contextLimitSource: current ? current.contextLimitSource : 'unknown',
+    current,
   };
 }
 

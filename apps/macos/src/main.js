@@ -51,9 +51,7 @@ const DEFAULTS = {
   // Phải khớp `keybind = global:cmd+ctrl+opt+shift+u=toggle_visibility` trong config Ghostty.
   terminalToggleHotkey: DEFAULT_TERMINAL_TOGGLE_HOTKEY,
   showContext: true,
-  // Trần ngữ cảnh: 'auto' = tự suy (xem contextLimitFor), hoặc số token đặt tay ('200000'/'1000000').
-  // Đặt tay là cách DUY NHẤT đúng 100% — không file nào trên máy ghi cửa sổ thật của phiên.
-  contextLimit: 'auto',
+  // Trần ngữ cảnh KHÔNG còn đặt tay (bỏ từ 1.4.5) — tự nhận theo src/contextWindow.js.
   showTrayTitle: false, // Hiện % trên thanh Menu Bar của macOS
 }
 let config = { ...DEFAULTS }
@@ -353,8 +351,8 @@ function refreshLocal() {
   const seq = ++localSeq
   localInFlight = (async () => {
     const [context, today] = await Promise.all([
-      tracker.readContext(config.contextLimit),
-      tracker.todayStats(config.contextLimit),
+      tracker.readContext(),
+      tracker.todayStats(),
     ])
     if (seq !== localSeq) return   // có lượt mới hơn đã bắt đầu trong lúc chờ — bỏ kết quả cũ này
     lastLocal = context
@@ -614,8 +612,6 @@ ipcMain.handle('set-config', (e, rawPatch) => {
     lastProviders = providerState.removeProviders(config.disabledProviders)
     refreshApi(); refreshLocalProviders()
   }
-  // Đổi trần ngữ cảnh phải tính lại NGAY, không đợi hết nhịp 8 giây — cài đặt ở app này áp trực tiếp.
-  if ('contextLimit' in patch) refreshLocal()
   pushAll()
   return { ...config, hotkeyOk, strings: s() }
 })

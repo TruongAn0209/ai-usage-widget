@@ -2,13 +2,13 @@
 // và vài số của hôm nay. Không gọi mạng, không tốn quota → nhịp nhanh (mặc định 8 giây).
 //
 // ⚠️ BÀI HỌC CŨ: ĐỪNG TỰ ĐOÁN ngưỡng token để tính % (bản Windows từng sai gấp 3 lần — báo 54,9%
-// trong khi thật 15%). Trần ngữ cảnh ở đây lấy theo thứ tự: người dùng đặt trong Cài đặt → model tự
-// khai `[1m]` → suy từ số token quan sát được. Chỗ nào chỉ là phỏng đoán thì PHẢI gắn cờ để giao
-// diện nói rõ "ước tính" — xem `contextLimitFor` bên dưới.
+// trong khi thật 15%). Trần ngữ cảnh tự nhận theo src/contextWindow.js (token > 200k → 1M chắc chắn;
+// cài đặt model `[1m]` của Claude Code → 1M; còn lại 200k gắn nhãn "ước tính").
 const fs = require('fs')
 const fsp = fs.promises
 const os = require('os')
 const path = require('path')
+const { contextLimitForSession } = require('./contextWindow')
 
 const PROJECTS_DIR = path.join(os.homedir(), '.claude', 'projects')
 // Claude Desktop/IDE không ghi vào ~/.claude/projects. Ứng dụng của Anthropic có bộ đếm ngày
@@ -70,47 +70,11 @@ async function readTail(file, bytes = TAIL_BYTES) {
   finally { if (fh) try { await fh.close() } catch { /* bỏ qua */ } }
 }
 
-// Suy trần ngữ cảnh — KHÔNG có nguồn cục bộ nào ghi cửa sổ thật, nên đây là chỗ dễ sai nhất.
-//
-// ★★ ĐÃ ĐO CẠN 27/07 (đừng đi lại đường này): KHÔNG file nào trên máy biết phiên đang chạy 1M.
-//   · `~/.claude/projects/**/*.jsonl` → `message.model` luôn là `claude-opus-5` TRẦN, không hậu tố.
-//     Quét TOÀN BỘ transcript trên máy: 0 record nào có `[1m]` ở field model (chỉ có trong nội
-//     dung chữ). ⇒ nhánh regex `[1m]` dưới đây HIỆN LÀ CODE CHẾT, giữ lại phòng khi Anthropic
-//     đổi cách ghi, KHÔNG được coi là đường lấy dữ liệu chính.
-//   · `~/.claude.json` → `clientDataCacheSlots[].model` cũng chỉ `claude-opus-5`.
-//   · Tiến trình đang chạy: lệnh trần `claude`, không kèm `--model`.
-//
-// ★ Bằng chứng DUY NHẤT tự có: số token quan sát được là CẬN DƯỚI chắc chắn của cửa sổ thật →
-//   vượt 200k thì không thể là cửa sổ 200k. Nhưng chiều ngược lại KHÔNG đúng: dưới 200k thì
-//   KHÔNG chứng minh được gì cả — 1M mới dùng 80k trông y hệt 200k mới dùng 80k.
-//   ⇒ Nấc 200k luôn chỉ là PHỎNG ĐOÁN, phải gắn nhãn "ước tính". Nấc 1M suy từ token là SỰ THẬT.
-//   (Bản trước gắn cờ ngược chiều: khẳng định chắc chỗ đang đoán, rào trước chỗ đã có bằng chứng
-//    → đầu phiên báo 200k như đinh đóng cột, thổi % ngữ cảnh lên gấp 5.)
-const CONTEXT_TIERS = [200000, 1000000]
-function contextLimitFor(model, tokens, override) {
-  // 1. Người dùng chọn trong Cài đặt — nguồn duy nhất đúng 100%, thắng mọi phỏng đoán.
-  const manual = Number(override)
-  if (Number.isFinite(manual) && manual > 0) {
-    // Token đã vượt trần đặt tay ⇒ cài đặt sai sự thật. Vẫn tôn trọng lựa chọn nhưng phải BÁO,
-    // không im lặng kẹp % ở 100 rồi tạo cảm giác sai rằng ngữ cảnh sắp đầy.
-    return { limit: manual, inferred: false, source: 'manual', overLimit: tokens > manual }
-  }
-  // 2. Model tự khai (hiện không bao giờ xảy ra — xem ghi chú trên).
-  if (/\[1m\]/i.test(model || '')) return { limit: 1000000, inferred: false, source: 'model' }
-  // 3. Suy từ token quan sát được.
-  for (const tier of CONTEXT_TIERS) {
-    if (tokens <= tier) {
-      const proven = tokens > CONTEXT_TIERS[0]   // chỉ nấc trên 200k mới có bằng chứng cứng
-      return { limit: tier, inferred: !proven, source: proven ? 'evidence' : 'guess' }
-    }
-  }
-  // Vượt cả nấc lớn nhất đang biết → không bịa phần trăm.
-  return { limit: null, inferred: false, source: 'unknown' }
-}
+// Trần ngữ cảnh: tự nhận từ token + cài đặt model của Claude Code — xem src/contextWindow.js.
 
 // Cửa sổ ngữ cảnh = bản ghi usage CUỐI CÙNG: input + cache_read + cache_creation
 // (KHÔNG cộng output — output không nằm trong ngữ cảnh đầu vào của lượt kế tiếp).
-async function readContext(limitOverride) {
+async function readContext() {
   const files = await listTranscripts()
   if (!files.length) return { available: false }
 
@@ -126,15 +90,14 @@ async function readContext(limitOverride) {
     const tokens = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0)
     if (!tokens) continue
     const model = obj?.message?.model || null
-    const { limit, inferred, source, overLimit } = contextLimitFor(model, tokens, limitOverride)
+    const { limit, inferred, source } = contextLimitForSession(model, tokens, obj.cwd || null)
     return {
       available: true,
       tokens,
       model,
       limit,
       limitInferred: inferred,          // true = trần chỉ là PHỎNG ĐOÁN, chưa có bằng chứng
-      limitSource: source,              // manual | model | evidence | guess | unknown
-      overLimit: !!overLimit,           // token đã vượt trần đặt tay ⇒ cài đặt sai
+      limitSource: source,              // evidence | model | setting | guess | unknown
       pct: limit ? Math.max(0, Math.min(100, (tokens / limit) * 100)) : null,
       at: newest.mtime,
       sessionFile: path.basename(newest.file),
@@ -198,7 +161,7 @@ function projectName(file, last) {
   return path.basename(path.dirname(file)).replace(/^-+/, '').split('-').pop() || '?'
 }
 
-async function todayStats(limitOverride, maxSessions = 5) {
+async function todayStats(maxSessions = 5) {
   const files = await listTranscripts()
   const d = new Date(); d.setHours(0, 0, 0, 0)
   const dayStart = d.getTime()
@@ -234,9 +197,9 @@ async function todayStats(limitOverride, maxSessions = 5) {
   const sessions = sessionFiles.map((f, i) => {
     const st = sessionParsed[i]
     const tk = st.last ? st.last.tokens : 0
-    // Cùng cờ inferred/source/overLimit như `readContext` — nếu không truyền ra, panel "Phiên gần
-    // đây" sẽ hiện trần 200k phỏng đoán như số chắc chắn (đúng bẫy đã vấp 27/07, xem ghi chú trên).
-    const { limit, inferred, source, overLimit } = contextLimitFor(st.last && st.last.model, tk, limitOverride)
+    // Cùng cờ inferred/source như `readContext` — nếu không truyền ra, panel "Phiên gần đây" sẽ
+    // hiện trần 200k phỏng đoán như số chắc chắn (đúng bẫy đã vấp 27/07).
+    const { limit, inferred, source } = contextLimitForSession(st.last && st.last.model, tk, st.last && st.last.cwd)
     return {
       project: projectName(f.file, st.last),
       ageMinutes: Math.max(0, Math.round((now - f.mtime) / 60000)),
@@ -244,7 +207,6 @@ async function todayStats(limitOverride, maxSessions = 5) {
       pct: limit ? Math.min(100, (tk / limit) * 100) : null,
       limitInferred: inferred,
       limitSource: source,
-      overLimit: !!overLimit,
     }
   })
 
@@ -260,5 +222,4 @@ async function todayStats(limitOverride, maxSessions = 5) {
   }
 }
 
-// `contextLimitFor` xuất ra để test/context-limit.js kiểm được từng nhánh mà không cần Electron.
-module.exports = { readContext, todayStats, contextLimitFor, CONTEXT_TIERS, _readDesktopTodayTokens: readDesktopTodayTokens, _localDateKey: localDateKey }
+module.exports = { readContext, todayStats, _readDesktopTodayTokens: readDesktopTodayTokens, _localDateKey: localDateKey }

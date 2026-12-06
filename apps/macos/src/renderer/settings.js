@@ -2,7 +2,7 @@
 // Nút còn lại chỉ là "Khôi phục mặc định" và "Làm mới ngay".
 const $ = (id) => document.getElementById(id)
 const FIELDS = ['layout', 'palette', 'compact', 'opacity', 'hoverBoost', 'width', 'showContext',
-  'contextLimit', 'showForecast', 'topMetricOnly', 'alertsEnabled', 'alertWarnPct', 'alertCritPct',
+  'showForecast', 'topMetricOnly', 'alertsEnabled', 'alertWarnPct', 'alertCritPct',
   'alwaysOnTop', 'locked', 'launchAtLogin', 'showTrayTitle', 'followClaudeCli', 'hotkey', 'lang']
 
 // ---- Song ngữ: điền mọi nhãn tĩnh từ dict main.js gửi qua get-strings ------------------------
@@ -27,9 +27,6 @@ function applyStrings(s) {
   $('lblHoverBoost').textContent = s.fieldHoverBoost
   $('lblWidth').textContent = s.fieldWidth
   $('lblShowContext').textContent = s.fieldShowContext
-  $('lblContextLimit').textContent = s.fieldContextLimit
-  $('optContextAuto').textContent = s.optContextAuto
-  $('hintContextLimit').textContent = s.hintContextLimit
   $('lblShowForecast').textContent = s.fieldShowForecast
   $('hintShowForecast').textContent = s.hintShowForecast
   $('lblTopMetricOnly').textContent = s.fieldTopMetricOnly
@@ -114,7 +111,6 @@ function fill(cfg) {
   showOpacity()
   $('width').value = cfg.width
   $('showContext').checked = !!cfg.showContext
-  $('contextLimit').value = String(cfg.contextLimit ?? 'auto')
   $('alertsEnabled').checked = !!cfg.alertsEnabled
   $('alertWarnPct').value = cfg.alertWarnPct
   $('alertCritPct').value = cfg.alertCritPct

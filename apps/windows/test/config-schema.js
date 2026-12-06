@@ -41,8 +41,7 @@ check('opacity: -1 → kep ve 0.15', sanitizeSettingsPatch({ opacity: -1 }, IDS)
 check('opacity: "abc" (khong phai so) → khong co trong ket qua', 'opacity' in sanitizeSettingsPatch({ opacity: 'abc' }, IDS), false);
 check('maxSessions: 999 → kep ve 20', sanitizeSettingsPatch({ maxSessions: 999 }, IDS).maxSessions, 20);
 check('maxSessions: 0 → kep ve 1', sanitizeSettingsPatch({ maxSessions: 0 }, IDS).maxSessions, 1);
-check('contextLimitTokens: 500 (duoi san 1000) → kep ve 1000', sanitizeSettingsPatch({ contextLimitTokens: 500 }, IDS).contextLimitTokens, 1000);
-check('contextLimitTokens: 99999999 → kep ve tran 2000000', sanitizeSettingsPatch({ contextLimitTokens: 99999999 }, IDS).contextLimitTokens, 2000000);
+check('contextLimitTokens (dat tay) da bo → khong lot vao', 'contextLimitTokens' in sanitizeSettingsPatch({ contextLimitTokens: 500 }, IDS), false);
 check('sessionActiveMinutes: 0 → kep ve 1', sanitizeSettingsPatch({ sessionActiveMinutes: 0 }, IDS).sessionActiveMinutes, 1);
 
 console.log('\n--- accentColor: "auto" hoac ma hex #rrggbb ---');

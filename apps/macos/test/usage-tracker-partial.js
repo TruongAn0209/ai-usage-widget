@@ -45,7 +45,7 @@ function usageLine(tokens) {
 async function main() {
   console.log('--- Ngày thường (≤20 phiên, file nhỏ) → KHÔNG partial ---')
   for (let i = 0; i < 5; i++) writeSession(`p${i}`, 's.jsonl', [usageLine(1000)])
-  let t = await tracker.todayStats('auto')
+  let t = await tracker.todayStats()
   check('sessionsToday khớp sessionsCounted', t.sessionsToday === t.sessionsCounted, `${t.sessionsToday} vs ${t.sessionsCounted}`)
   check('partial = false', t.partial === false)
 
@@ -53,13 +53,13 @@ async function main() {
   const desktopDir = path.join(TMP_HOME, 'Library', 'Application Support', 'Claude')
   fs.mkdirSync(desktopDir, { recursive: true })
   fs.writeFileSync(path.join(desktopDir, 'buddy-tokens.json'), JSON.stringify({ 'tokens-today': { date: tracker._localDateKey(), tokens: 1234 } }))
-  t = await tracker.todayStats('auto')
+  t = await tracker.todayStats()
   check('IDE token được đọc đúng', t.desktopTokens === 1234, t.desktopTokens)
   check('tổng gồm CLI + IDE', t.tokens === 6234, t.tokens)
 
   console.log('\n--- >20 phiên hôm nay → sessionsCounted < sessionsToday → partial = true ---')
   for (let i = 5; i < 25; i++) writeSession(`p${i}`, 's.jsonl', [usageLine(500)])
-  t = await tracker.todayStats('auto')
+  t = await tracker.todayStats()
   check('sessionsToday = 25', t.sessionsToday === 25, t.sessionsToday)
   check('sessionsCounted bị chặn ở 20', t.sessionsCounted === 20, t.sessionsCounted)
   check('partial = true khi có phiên bị bỏ ngoài 20', t.partial === true)
@@ -72,7 +72,7 @@ async function main() {
   // Đệm dữ liệu rác cho vượt STAT_TAIL (4MB) TRƯỚC dòng usage thật, để readTail() phải cắt đầu.
   const filler = '// '.repeat(700000) + '\n'   // ~2.1MB/dòng đệm, lặp vài dòng cho chắc vượt 4MB
   fs.writeFileSync(bigFile, filler + filler + filler + usageLine(2000) + '\n')
-  t = await tracker.todayStats('auto')
+  t = await tracker.todayStats()
   check('vẫn cộng được token của phiên lớn', t.tokens > 0, t.tokens)
   check('partial = true vì file bị đọc cắt (chỉ đọc 4MB cuối)', t.partial === true)
 

@@ -128,6 +128,15 @@ function renderWithGroups(metrics, buildFn) {
   return groups.map((g) => (g.key ? `<div class="provider-group-header">${esc(g.key)}</div>` : '') + buildFn(g.items)).join('');
 }
 
+// Tran ngu canh tu nhan (src/contextWindow.js): 'guess' = chua co bang chung → phai noi ro "uoc tinh".
+function ctxLimitText(limit, source) {
+  if (!limit) return '—';
+  return (source === 'guess' ? '≈' : '') + fmtTokens(limit);
+}
+function ctxSourceText(source, s) {
+  return source === 'guess' ? (s.contextLimitEstimated || 'ước tính') : (s.contextLimitAuto || 'tự nhận');
+}
+
 // Gom cac han muc thanh 1 danh sach thong nhat cho moi bo cuc dung chung.
 // Co >1 AI tren may -> ghep han muc cua tung AI lien tiep, co nhan ten AI phan biet.
 function collectMetrics(d, s) {
@@ -137,9 +146,10 @@ function collectMetrics(d, s) {
       key: 'ctx',
       label: s.contextWindow || 'Context',
       pct: d.currentContext.contextPct,
-      info: `${fmtTokens(d.currentContext.contextTokens)} / ${fmtTokens(d.contextLimit)} · ${s.contextLimitConfigured || 'giới hạn cấu hình'}`,
+      info: `${fmtTokens(d.currentContext.contextTokens)} / ${ctxLimitText(d.contextLimit, d.contextLimitSource)} · ${ctxSourceText(d.contextLimitSource, s)}`,
       contextTokens: d.currentContext.contextTokens,
       contextLimit: d.contextLimit,
+      contextLimitSource: d.contextLimitSource,
       colorVar: 'var(--ctx)',
       cls: 'ctx',
       fixedColor: true,
@@ -214,9 +224,10 @@ function layoutCompact(metrics) {
 function layoutDashboard(metrics, d, s) {
   const context = metrics.find((m) => m.cls === 'ctx');
   const contextCard = context
-    ? `<div class="context-card" title="${esc(s.contextLimitConfigured || 'giới hạn cấu hình')}"><div class="section-title">${esc(s.contextWindow || 'Context')}</div>` +
-      `<div class="context-primary">${fmtTokens(context.contextTokens)} / ${fmtTokens(context.contextLimit)}</div>` +
-      `<div class="context-secondary">${hasPct(context) ? context.pct + '%' : '—'} · ${esc(s.contextLimitConfigured || 'giới hạn cấu hình')} · ${fmtTokens(Math.max(0, context.contextLimit - context.contextTokens))} ${esc(s.contextRemaining || 'còn lại')}</div></div>`
+    ? `<div class="context-card" title="${esc(ctxSourceText(context.contextLimitSource, s))}"><div class="section-title">${esc(s.contextWindow || 'Context')}</div>` +
+      `<div class="context-primary">${fmtTokens(context.contextTokens)} / ${ctxLimitText(context.contextLimit, context.contextLimitSource)}</div>` +
+      `<div class="context-secondary">${hasPct(context) ? context.pct + '%' : '—'} · ${esc(ctxSourceText(context.contextLimitSource, s))}` +
+      (context.contextLimit ? ` · ${fmtTokens(Math.max(0, context.contextLimit - context.contextTokens))} ${esc(s.contextRemaining || 'còn lại')}` : '') + `</div></div>`
     : '';
   const left = contextCard + renderWithGroups(metrics.filter((m) => m.cls !== 'ctx'), layoutBars);
   const stat = (k, v) => `<div class="stat-line"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
@@ -351,7 +362,7 @@ function render() {
     row.innerHTML =
       `<span class="sess-proj">${esc(ss.project)}</span>` +
       `<span class="sess-model">${esc(shortModel(ss.model))} · ${age}</span>` +
-      `<span class="sess-ctx">${ss.contextPct}%</span>`;
+      `<span class="sess-ctx">${ss.contextPct == null ? '—' : (ss.contextLimitSource === 'guess' ? '≈' : '') + ss.contextPct + '%'}</span>`;
     sList.appendChild(row);
   });
   if (!(latest.sessions || []).length) {

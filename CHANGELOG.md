@@ -1,5 +1,9 @@
 # Lịch sử thay đổi
 
+## Chưa phát hành
+
+- **Trần ngữ cảnh tự nhận, bỏ ô đặt tay** (macOS + Windows): widget tự biết phiên chạy 1M khi token đã vượt 200k, hoặc khi cài đặt model của Claude Code có `[1m]` (vd `"model": "opus[1m]"` trong `~/.claude/settings.json`, hoặc `.claude/settings*.json` của dự án). Không có dấu hiệu nào thì hiện ≈200k kèm “ước tính”. Bản Windows hết để cứng 1M cho mọi phiên. Khoá cấu hình cũ `contextLimit` / `contextLimitTokens` bị lờ đi.
+
 ## 1.4.4 — 2026-12-06
 
 - **Claude · đăng xuất:** khi Claude Code đã đăng xuất (Keychain/credentials còn mục nhưng token rỗng), widget báo rõ “Claude Code đã đăng xuất — chạy `claude auth login` rồi bấm làm mới” thay cho câu mơ hồ “thiếu token”, trên cả macOS và Windows.

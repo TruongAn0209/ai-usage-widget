@@ -89,12 +89,7 @@ function fmtTokens(n) {
 function contextNote(ctx) {
   const used = `${S.usedPrefix} ${nf.format(ctx.tokens)}`
   if (ctx.limitSource === 'guess') return `${used} / ≈${nf.format(ctx.limit)} ${S.estimateSuffix}`
-  if (ctx.limitSource === 'manual') {
-    return ctx.overLimit
-      ? `${used} / ${nf.format(ctx.limit)} ${S.manualOverLimit}`
-      : `${used} / ${nf.format(ctx.limit)} ${S.manualSuffix}`
-  }
-  return `${used} / ${nf.format(ctx.limit)}`   // model tự khai, hoặc suy từ bằng chứng token → chắc
+  return `${used} / ${nf.format(ctx.limit)}`   // bằng chứng token, model tự khai, hoặc cài đặt [1m] → chắc
 }
 
 // Dự báo lúc chạm 100%, main đo bằng hồi quy trên lịch sử % (src/forecast.js).
@@ -383,7 +378,6 @@ function buildPanel(data) {
         c.textContent = (approx ? '≈' : '') + Math.round(sess.pct) + '%'
         c.classList.toggle('sess-ctx-approx', approx)
         if (approx) c.title = S.contextApproxTooltip
-        else if (sess.overLimit) c.title = S.manualOverLimit
       }
       row.append(p, a, c); frag.append(row)
     }

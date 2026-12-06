@@ -178,7 +178,7 @@ function loadSnapshot() {
   } catch { return null }
 }
 // Hàm THUẦN tách riêng để test được không cần dò tiến trình/đọc đĩa thật (xem test/antigravity.js) —
-// cùng cách usageTracker.js xuất `contextLimitFor` ra ngoài để test được logic mà không cần Electron.
+// cùng cách contextWindow.js xuất `contextLimitFor` ra ngoài để test được logic mà không cần Electron.
 function isSnapshotFresh(snap, now = Date.now()) {
   return !!snap && Number.isFinite(snap.savedAt) && now - snap.savedAt <= SNAPSHOT_MAX_AGE_MS
 }

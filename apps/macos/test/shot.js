@@ -30,8 +30,8 @@ app.whenReady().then(async () => {
   // Gồm cả nhóm cục bộ (Antigravity) như main.js — fetchAll chỉ lấy provider từ xa.
   const [remote, local] = await Promise.all([providers.fetchAll([], STRINGS), providers.fetchLocal([], STRINGS)])
   const list = [...remote, ...local]
-  const context = await tracker.readContext('1000000')
-  const today = await tracker.todayStats('1000000')
+  const context = await tracker.readContext()
+  const today = await tracker.todayStats()
   console.log('dữ liệu thật:', list.map((p) => p.ok ? `${p.name}(${p.metrics.length} mục)` : `${p.name}=lỗi ${p.error}`).join(' · '))
 
   // ★ PHẢI hiện cửa sổ ra: cửa sổ `show:false` trên macOS không vẽ, `capturePage()` treo vô hạn

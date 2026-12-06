@@ -20,7 +20,7 @@ let heightReported = null
 ipcMain.on('content-height', (_e, h) => { heightReported = h })
 ipcMain.handle('get-config', () => ({
   palette: 'espresso', layout: 'bars', compact: false, opacity: 0.95, width: 260,
-  showContext: true, contextLimit: 'auto', showForecast: true, disabledProviders: [],
+  showContext: true, showForecast: true, disabledProviders: [],
   alertsEnabled: true, alertWarnPct: 80, alertCritPct: 95,
   followClaudeCli: false,
   hotkey: 'Control+Alt+U', refreshApiMs: 180000, refreshLocalMs: 8000,
@@ -167,8 +167,7 @@ app.whenReady().then(async () => {
   const CTX_CASES = [
     ['bằng chứng (>200k)', { tokens: 291872, limit: 1000000, limitSource: 'evidence', pct: 29.2 }, (s) => !/ước tính|≈/.test(s)],
     ['phỏng đoán (<200k)', { tokens: 83867, limit: 200000, limitSource: 'guess', pct: 41.9 }, (s) => /≈/.test(s) && /ước tính/.test(s)],
-    ['đặt tay', { tokens: 83867, limit: 1000000, limitSource: 'manual', pct: 8.4 }, (s) => /đặt tay/.test(s) && !/ước tính/.test(s)],
-    ['đặt tay SAI (vượt trần)', { tokens: 300000, limit: 200000, limitSource: 'manual', overLimit: true, pct: 100 }, (s) => /vượt trần/.test(s)],
+    ['cài đặt [1m]', { tokens: 83867, limit: 1000000, limitSource: 'setting', pct: 8.4 }, (s) => !/ước tính|≈/.test(s)],
   ]
   for (const [tên, ctx, ok] of CTX_CASES) {
     push(w, { ...FAKE, context: { available: true, limitInferred: ctx.limitSource === 'guess', ...ctx } })
@@ -336,7 +335,7 @@ app.whenReady().then(async () => {
   await new Promise((r) => setTimeout(r, 700))
 
   const IDS = ['layout', 'palette', 'compact', 'opacity', 'opacityVal', 'hoverBoost', 'width',
-    'showContext', 'contextLimit', 'showForecast', 'providers', 'alertsEnabled', 'alertWarnPct',
+    'showContext', 'showForecast', 'providers', 'alertsEnabled', 'alertWarnPct',
     'alertCritPct', 'refreshApiSec', 'refreshLocalSec', 'followClaudeCli', 'hotkey', 'reset', 'refresh']
   const set = await s.webContents.executeJavaScript(`(() => {
     const missing = ${JSON.stringify(IDS)}.filter(id => !document.getElementById(id))
@@ -389,18 +388,10 @@ app.whenReady().then(async () => {
     el.dispatchEvent(new Event('input', { bubbles: true })); return true })()`)
   await new Promise((r) => setTimeout(r, 300))
 
-  // Ô "Trần ngữ cảnh" phải nạp sẵn đúng và đổi là bắn set-config ngay (áp dụng trực tiếp).
-  const ctxSel = await s.webContents.executeJavaScript(`(() => {
-    const el = document.getElementById('contextLimit')
-    const opts = [...el.options].map(o => o.value)
-    const loaded = el.value
-    el.value = '1000000'; el.dispatchEvent(new Event('input', { bubbles: true }))
-    return { opts, loaded } })()`)
-  await new Promise((r) => setTimeout(r, 300))
-  const đãBắn = results.some(([k, v]) => k === 'set-config nhận được' && /contextLimit/.test(v))
-  results.push(['ô Trần ngữ cảnh', `nạp="${ctxSel.loaded}" · lựa chọn=[${ctxSel.opts}] · ` +
-    (đãBắn ? 'đổi → đã bắn set-config ✅' : '❌ đổi mà KHÔNG bắn set-config')])
-  if (!đãBắn) errors.push('đổi Trần ngữ cảnh không gửi set-config')
+  // Ô "Trần ngữ cảnh" đặt tay đã BỎ (1.4.5) — không được quay lại.
+  const ctxSelGone = await s.webContents.executeJavaScript(`!document.getElementById('contextLimit')`)
+  results.push(['ô Trần ngữ cảnh đã bỏ', ctxSelGone ? '✅' : '❌ vẫn còn'])
+  if (!ctxSelGone) errors.push('ô Trần ngữ cảnh đặt tay vẫn còn trong Cài đặt')
 
   // Phím tắt sai cú pháp → phải hiện dòng đỏ, KHÔNG được im lặng.
   await s.webContents.executeJavaScript(`(() => {

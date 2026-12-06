@@ -7,7 +7,7 @@
 //   quyết định khoá nào hợp lệ, ép kiểu, kẹp khoảng — dùng chung cho cả `loadConfig` lẫn `set-config`.
 //
 // Thuần Node, không đụng Electron → test được trực tiếp (xem test/config-schema.js), giống cách
-// usageTracker.js xuất `contextLimitFor` ra ngoài để test/context-limit.js kiểm không cần Electron.
+// contextWindow.js xuất `contextLimitFor` ra ngoài để test/context-limit.js kiểm không cần Electron.
 const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 const LAYOUTS = ['bars', 'rings', 'strip', 'dashboard', 'terminal']
 const PALETTES = ['espresso', 'dark', 'light', 'default', 'catppuccin', 'dracula', 'nord', 'gruvbox', 'oled', 'tokyo-night']
@@ -25,13 +25,6 @@ function bool(v, fallback) {
 }
 function strArray(v, fallback) {
   return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : fallback
-}
-
-// 'auto' hoặc chuỗi số dương — input HTML gửi chuỗi, không ép thành number (xem usageTracker.js).
-function sanitizeContextLimit(v, fallback) {
-  if (v === 'auto') return 'auto'
-  const n = Number(v)
-  return Number.isFinite(n) && n > 0 ? String(n) : fallback
 }
 
 // null hoặc {x, y} số hữu hạn. Kẹp vào vùng nhìn thấy là việc của main.js (clampToVisibleArea) —
@@ -77,7 +70,7 @@ function sanitizeConfig(patch, base) {
   // `keybind = global:...=toggle_visibility` trong config của terminal đó.
   if ('terminalToggleHotkey' in p) out.terminalToggleHotkey = typeof p.terminalToggleHotkey === 'string' ? p.terminalToggleHotkey.trim() : base.terminalToggleHotkey
   if ('showContext' in p) out.showContext = bool(p.showContext, base.showContext)
-  if ('contextLimit' in p) out.contextLimit = sanitizeContextLimit(p.contextLimit, base.contextLimit)
+  // `contextLimit` (đặt tay trần ngữ cảnh) đã bỏ từ 1.4.5: khoá cũ trong config.json bị lờ đi.
   if ('showTrayTitle' in p) out.showTrayTitle = bool(p.showTrayTitle, base.showTrayTitle)
 
   // Quan hệ warn < crit — 2 mức trùng hoặc đảo ngược thì cảnh báo vàng/đỏ bắn lẫn lộn. Chỉ đẩy
