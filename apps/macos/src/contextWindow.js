@@ -38,20 +38,21 @@ function settingsFiles(cwd, home = claudeHome()) {
   return out
 }
 
-// File cài đặt rất nhỏ nhưng widget hỏi 8 giây/lần cho nhiều phiên → nhớ theo mtime.
-const cache = new Map()   // file -> { mtimeMs, model }
+// File cài đặt rất nhỏ nhưng widget hỏi 8 giây/lần cho nhiều phiên → nhớ theo mtime + kích thước
+// (mtime trên Windows có thể không đổi khi ghi lại 2 lần sát nhau — CI đã bắt được 06/12).
+const cache = new Map()   // file -> { mtimeMs, size, model }
 function modelInFile(file) {
   let st
   try { st = fs.statSync(file) } catch { cache.delete(file); return undefined }
   const hit = cache.get(file)
-  if (hit && hit.mtimeMs === st.mtimeMs) return hit.model
+  if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) return hit.model
   let model
   try {
     const m = JSON.parse(fs.readFileSync(file, 'utf8')).model
     model = typeof m === 'string' && m.trim() ? m.trim() : undefined
   } catch { model = undefined }
   if (cache.size > 200) cache.clear()
-  cache.set(file, { mtimeMs: st.mtimeMs, model })
+  cache.set(file, { mtimeMs: st.mtimeMs, size: st.size, model })
   return model
 }
 
