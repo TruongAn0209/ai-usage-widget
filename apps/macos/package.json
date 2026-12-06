@@ -1,7 +1,7 @@
 {
   "name": "ai-usage-widget-macos",
   "productName": "AI Usage Widget",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "Widget macOS theo dõi hạn mức AI từ các phiên đăng nhập cục bộ.",
   "main": "src/main.js",
   "private": true,

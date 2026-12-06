@@ -1,5 +1,9 @@
 # Lịch sử thay đổi
 
+## 1.4.4 — 2026-12-06
+
+- **Claude · đăng xuất:** khi Claude Code đã đăng xuất (Keychain/credentials còn mục nhưng token rỗng), widget báo rõ “Claude Code đã đăng xuất — chạy `claude auth login` rồi bấm làm mới” thay cho câu mơ hồ “thiếu token”, trên cả macOS và Windows.
+
 ## 1.4.3 — 2026-12-05
 
 - **Windows · Antigravity:** sửa lỗi `scopedLimits is not defined` làm Antigravity luôn báo lỗi khi `agy` đang chạy (lỗi từ 1.4.2); thêm test.

@@ -1,6 +1,6 @@
 {
   "name": "ai-usage-widget",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "private": true,
   "description": "Cross-platform desktop widget for local AI usage limits.",
   "license": "MIT",
