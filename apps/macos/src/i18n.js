@@ -46,6 +46,7 @@ const vi = {
 
   errNoCredentials: 'Chưa tìm thấy đăng nhập trên máy này.',
   errNoToken: 'Đăng nhập thiếu token.',
+  errClaudeLoggedOut: 'Claude Code đã đăng xuất — chạy `claude auth login` rồi bấm làm mới.',
   errExpired: 'Token đã hết hạn — mở lại CLI để đăng nhập.',
   errUnauthorized: 'Token bị từ chối — mở lại CLI để đăng nhập.',
   errRateLimited: 'Bị giới hạn tần suất, sẽ thử lại.',
@@ -239,6 +240,7 @@ const en = {
 
   errNoCredentials: 'No sign-in found on this machine.',
   errNoToken: 'Sign-in is missing a token.',
+  errClaudeLoggedOut: 'Claude Code is signed out — run `claude auth login`, then refresh.',
   errExpired: 'Token expired — reopen the CLI to sign in.',
   errUnauthorized: 'Token rejected — reopen the CLI to sign in.',
   errRateLimited: 'Rate limited, will retry.',
@@ -406,6 +408,7 @@ function fmt(str, vars) {
 const ERROR_KEYS = {
   NO_CREDENTIALS: 'errNoCredentials',
   NO_TOKEN: 'errNoToken',
+  CLAUDE_LOGGED_OUT: 'errClaudeLoggedOut',
   EXPIRED: 'errExpired',
   UNAUTHORIZED: 'errUnauthorized',
   RATE_LIMITED: 'errRateLimited',

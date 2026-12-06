@@ -261,7 +261,7 @@ async function fetchRemoteUsage(overrideDir) {
   } catch (e) {
     throw new Error('CRED_READ:' + e.message);
   }
-  if (!info.token) throw new Error('NO_TOKEN');
+  if (!info.token) throw new Error('CLAUDE_LOGGED_OUT');
 
   // Het han (hoac sap het) -> lam moi truoc khi goi
   if (info.expiresAt && Date.now() > info.expiresAt - REFRESH_SKEW_MS) {

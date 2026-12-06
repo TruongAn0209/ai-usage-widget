@@ -37,6 +37,7 @@ const vi = {
   errExpired: 'Token hết hạn — mở lại Claude Code để đăng nhập',
   errRateLimited: 'Gọi quá dày, chờ ~3 phút',
   errNoToken: 'Không tìm thấy token đăng nhập',
+  errClaudeLoggedOut: 'Claude Code đã đăng xuất — chạy `claude auth login` rồi bấm làm mới',
   errCredRead: 'Không đọc được file đăng nhập',
   errNetwork: 'Lỗi mạng',
   errTimeout: 'Quá thời gian chờ',
@@ -167,6 +168,7 @@ const en = {
   errExpired: 'Token expired — reopen Claude Code to sign in',
   errRateLimited: 'Polled too often, wait ~3 min',
   errNoToken: 'No sign-in token found',
+  errClaudeLoggedOut: 'Claude Code is signed out — run `claude auth login`, then refresh',
   errCredRead: 'Cannot read credentials file',
   errNetwork: 'Network error',
   errTimeout: 'Request timed out',
@@ -273,6 +275,7 @@ function translateError(code, s) {
   const c = String(code || '');
   if (c.startsWith('EXPIRED')) return s.errExpired;
   if (c.startsWith('RATE_LIMITED')) return s.errRateLimited;
+  if (c.startsWith('CLAUDE_LOGGED_OUT')) return s.errClaudeLoggedOut;
   if (c.startsWith('NO_TOKEN')) return s.errNoToken;
   if (c.startsWith('CRED_READ')) return s.errCredRead;
   if (c.startsWith('NETWORK')) return s.errNetwork;

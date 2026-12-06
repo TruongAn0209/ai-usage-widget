@@ -19,6 +19,7 @@ let nf = new Intl.NumberFormat('vi-VN')
 // chữ "Claude" là ra câu vô lý kiểu "Codex: chưa tìm thấy đăng nhập Claude".
 const ERROR_KEYS = {
   NO_CREDENTIALS: 'errNoCredentials', NO_TOKEN: 'errNoToken', EXPIRED: 'errExpired',
+  CLAUDE_LOGGED_OUT: 'errClaudeLoggedOut',
   UNAUTHORIZED: 'errUnauthorized', RATE_LIMITED: 'errRateLimited', TIMEOUT: 'errTimeout',
   NETWORK: 'errNetwork', NO_QUOTA_API: 'errNoQuotaApi', NO_API_KEY: 'errNoApiKey',
   LOADING: 'loading', NOT_RUNNING: 'errNotRunning', UNSUPPORTED_OS: 'errUnsupportedOs',

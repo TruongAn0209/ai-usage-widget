@@ -45,7 +45,8 @@ async function readClaudeAuth() {
 
   const o = raw.claudeAiOauth || raw
   const token = o.accessToken || o.access_token
-  if (!token) return { error: 'NO_TOKEN' }
+  // Mục Keychain còn nhưng token rỗng = Claude Code đã đăng xuất (gặp thật 06/12/2026).
+  if (!token) return { error: 'CLAUDE_LOGGED_OUT' }
 
   const expiresAt = o.expiresAt || o.expires_at || null
   if (expiresAt && Date.now() > Number(expiresAt)) {
