@@ -1,6 +1,6 @@
 # Lịch sử thay đổi
 
-## Chưa phát hành
+## 1.4.5 — 2026-12-06
 
 - **Trần ngữ cảnh tự nhận, bỏ ô đặt tay** (macOS + Windows): widget tự biết phiên chạy 1M khi token đã vượt 200k, hoặc khi cài đặt model của Claude Code có `[1m]` (vd `"model": "opus[1m]"` trong `~/.claude/settings.json`, hoặc `.claude/settings*.json` của dự án). Không có dấu hiệu nào thì hiện ≈200k kèm “ước tính”. Bản Windows hết để cứng 1M cho mọi phiên. Khoá cấu hình cũ `contextLimit` / `contextLimitTokens` bị lờ đi.
 
